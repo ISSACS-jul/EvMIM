@@ -9,6 +9,8 @@ interface PlanillaProps {
   periodo: number;
   asignaturaId?: string;
   refreshTrigger?: number;
+  filtroReporte?: 'todos' | 'pierden' | 'basico';
+  onFiltroReporteChange?: (filtro: 'todos' | 'pierden' | 'basico') => void;
   onRefresh?: () => void;
 }
 
@@ -18,7 +20,15 @@ interface CeldaEditando {
   valorActual: string;
 }
 
-export const Planilla: React.FC<PlanillaProps> = ({ curso, periodo, asignaturaId, refreshTrigger, onRefresh }) => {
+export const Planilla: React.FC<PlanillaProps> = ({
+  curso,
+  periodo,
+  asignaturaId,
+  refreshTrigger,
+  filtroReporte: filtroExterno,
+  onFiltroReporteChange,
+  onRefresh,
+}) => {
   const config = DatabaseService.getConfiguracion();
   const categorias = DatabaseService.getCategorias();
   const [estudiantes, setEstudiantes] = useState<Estudiante[]>([]);
@@ -28,7 +38,12 @@ export const Planilla: React.FC<PlanillaProps> = ({ curso, periodo, asignaturaId
   const [celdaSeleccionada, setCeldaSeleccionada] = useState<{ estudianteId: string; actividadId: string } | null>(null);
   const [mensajeNotificacion, setMensajeNotificacion] = useState<{ tipo: 'exito' | 'info'; texto: string } | null>(null);
   const [fichaEstudianteId, setFichaEstudianteId] = useState<string | null>(null);
-  const [filtroReporte, setFiltroReporte] = useState<'todos' | 'pierden' | 'basico'>('todos');
+  const [filtroInterno, setFiltroInterno] = useState<'todos' | 'pierden' | 'basico'>('todos');
+  const filtroReporte = filtroExterno ?? filtroInterno;
+  const setFiltroReporte = (f: 'todos' | 'pierden' | 'basico') => {
+    setFiltroInterno(f);
+    onFiltroReporteChange?.(f);
+  };
   const [refresh, setRefresh] = useState(0);
 
   const categoriasCon = categorias.filter(cat => actividades.some(a => a.categoriaId === cat.id));

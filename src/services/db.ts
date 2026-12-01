@@ -1,3 +1,4 @@
+import { invoke } from '@tauri-apps/api/core';
 import {
   ConfiguracionSistema,
   CategoriaEvaluacion,
@@ -57,6 +58,107 @@ const DEFAULT_CATEGORIAS: CategoriaEvaluacion[] = [
 export class DatabaseService {
   private static memoryCache = new Map<string, any>();
   private static califsByActCache: Map<string, Calificacion[]> | null = null;
+  private static webServerMode = false;
+  private static syncTimeout: ReturnType<typeof setTimeout> | null = null;
+
+  private static isTauriEnv(): boolean {
+    return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+  }
+
+  private static construirSnapshot(): Record<string, any> {
+    const snap: Record<string, any> = {
+      _updatedAt: Number(localStorage.getItem('evaluador_updated_at') || Date.now()),
+    };
+    const keys = [
+      ...Object.values(STORAGE_KEYS),
+      'evaluador_tema_visual',
+      'evaluador_ui_scale',
+    ];
+    for (const k of keys) {
+      const raw = localStorage.getItem(k);
+      if (raw !== null) {
+        try {
+          snap[k] = JSON.parse(raw);
+        } catch {
+          snap[k] = raw;
+        }
+      }
+    }
+    return snap;
+  }
+
+  private static aplicarSnapshot(snap: Record<string, any>): void {
+    const keysValidas = new Set<string>([
+      ...Object.values(STORAGE_KEYS),
+      'evaluador_tema_visual',
+      'evaluador_ui_scale',
+    ]);
+    for (const [k, val] of Object.entries(snap)) {
+      if (k === '_updatedAt') {
+        localStorage.setItem('evaluador_updated_at', String(val));
+        continue;
+      }
+      if (!keysValidas.has(k)) continue;
+      if (typeof val === 'string' && (k === 'evaluador_tema_visual' || k === 'evaluador_ui_scale')) {
+        localStorage.setItem(k, val);
+      } else {
+        localStorage.setItem(k, JSON.stringify(val));
+        this.memoryCache.set(k, val);
+      }
+    }
+    this.califsByActCache = null;
+  }
+
+  private static programarSincronizacionArchivo(): void {
+    if (!this.isTauriEnv() && !this.webServerMode) return;
+    if (this.syncTimeout) clearTimeout(this.syncTimeout);
+    this.syncTimeout = setTimeout(async () => {
+      try {
+        const json = JSON.stringify(this.construirSnapshot());
+        if (this.isTauriEnv()) {
+          await invoke('guardar_db_archivo', { json });
+        } else if (this.webServerMode) {
+          await fetch('/api/storage', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: json,
+          });
+        }
+      } catch {
+        // Ignorar errores transitorios de sincronización
+      }
+    }, 120);
+  }
+
+  static async inicializarAlmacenamiento(): Promise<void> {
+    try {
+      if (this.isTauriEnv()) {
+        const raw = await invoke<string>('leer_db_archivo');
+        const snap = JSON.parse(raw || '{}') as Record<string, any>;
+        const fileUpdated = Number(snap?._updatedAt || 0);
+        const localUpdated = Number(localStorage.getItem('evaluador_updated_at') || 0);
+        const hasFileKeys = Object.keys(snap).some(k => k !== '_updatedAt');
+        const hasLocalKeys = Object.values(STORAGE_KEYS).some(k => localStorage.getItem(k) !== null);
+
+        if (hasFileKeys && (!hasLocalKeys || fileUpdated > localUpdated)) {
+          this.aplicarSnapshot(snap);
+        } else if (hasLocalKeys && (!hasFileKeys || localUpdated > fileUpdated)) {
+          await invoke('guardar_db_archivo', { json: JSON.stringify(this.construirSnapshot()) });
+        }
+      } else if (typeof window !== 'undefined' && window.location.protocol.startsWith('http')) {
+        const resp = await fetch('/api/storage');
+        if (resp.ok) {
+          this.webServerMode = true;
+          const snap = (await resp.json()) as Record<string, any>;
+          if (snap && Object.keys(snap).some(k => k !== '_updatedAt')) {
+            this.aplicarSnapshot(snap);
+          }
+        }
+      }
+    } catch {
+      // Continuar con localStorage estándar si no hay servidor
+    }
+  }
 
   private static get<T>(key: string, defaultValue: T): T {
     if (this.memoryCache.has(key)) {
@@ -79,6 +181,8 @@ export class DatabaseService {
       this.califsByActCache = null;
     }
     localStorage.setItem(key, JSON.stringify(value));
+    localStorage.setItem('evaluador_updated_at', String(Date.now()));
+    this.programarSincronizacionArchivo();
   }
 
   // --- CONFIGURACIÓN ---

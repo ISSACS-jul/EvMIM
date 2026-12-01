@@ -54,6 +54,7 @@ export const CursoView: React.FC<CursoViewProps> = ({
   const [evaluadorProfundoOpen, setEvaluadorProfundoOpen] = useState(false);
   const [actividadParaEvaluadorProfundo, setActividadParaEvaluadorProfundo] = useState<Actividad | null>(null);
   const [periodo, setPeriodo] = useState<number>(curso.periodoActual);
+  const [filtroReporte, setFiltroReporte] = useState<'todos' | 'pierden' | 'basico'>('todos');
   const [refresh, setRefresh] = useState(0);
 
   // Sub-pestañas de analítica
@@ -279,14 +280,15 @@ export const CursoView: React.FC<CursoViewProps> = ({
     },
   ];
 
-  // Boxplot de categorías
+  // Boxplot de categorías (sobre definitivas por estudiante en cada categoría)
   const nombresCategoriasBoxPlot: string[] = [];
   const datosBoxPlotCategorias: number[][] = [];
   for (const cat of categorias) {
     const actsCat = actividades.filter(a => a.categoriaId === cat.id);
-    const notasCat = actsCat.flatMap(a =>
-      calificacionesDelTarget.filter(c => c.actividadId === a.id).map(c => c.nota)
-    );
+    if (actsCat.length === 0) continue;
+    const notasCat = estudiantesConNota
+      .map(e => e.notasPorCat[cat.id])
+      .filter((n): n is number => n !== undefined);
     if (notasCat.length > 0) {
       nombresCategoriasBoxPlot.push(`${cat.nombre} (${cat.pesoPorcentaje}%)`);
       datosBoxPlotCategorias.push(notasCat);
@@ -537,11 +539,20 @@ export const CursoView: React.FC<CursoViewProps> = ({
                   </h3>
                   <div className="flex items-center gap-2">
                     <button
-                      onClick={() => exportarPlanillaExcel(curso, periodo, activeAsignatura)}
+                      onClick={() => exportarPlanillaExcel(curso, periodo, activeAsignatura, filtroReporte)}
                       className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-2 rounded-xl text-sm font-medium transition shadow"
-                      title="Descargar únicamente esta planilla de notas en formato Excel (.xlsx)"
+                      title={
+                        filtroReporte === 'todos'
+                          ? 'Descargar esta planilla completa en formato Excel (.xlsx)'
+                          : `Descargar reporte filtrado (${filtroReporte === 'pierden' ? 'Pierden' : 'En Básico'}) en Excel (.xlsx)`
+                      }
                     >
-                      <FileSpreadsheet className="w-4 h-4" /> Exportar Excel
+                      <FileSpreadsheet className="w-4 h-4" />
+                      {filtroReporte === 'todos'
+                        ? 'Exportar Excel'
+                        : filtroReporte === 'pierden'
+                        ? 'Exportar Excel (Pierden)'
+                        : 'Exportar Excel (Básico)'}
                     </button>
                     <button
                       onClick={() => {
@@ -560,6 +571,8 @@ export const CursoView: React.FC<CursoViewProps> = ({
                   periodo={periodo}
                   asignaturaId={activeAsignatura.id}
                   refreshTrigger={refresh}
+                  filtroReporte={filtroReporte}
+                  onFiltroReporteChange={setFiltroReporte}
                   onRefresh={handleRefresh}
                 />
               </>

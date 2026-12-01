@@ -4,14 +4,19 @@ import './index.css'
 import App from './App'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { inicializarTemaYEscala } from './services/theme'
+import { DatabaseService } from './services/db'
 
-// Inicializar apariencia y tamaño de UI antes del renderizado
-inicializarTemaYEscala();
+async function bootstrap() {
+  await DatabaseService.inicializarAlmacenamiento();
+  inicializarTemaYEscala();
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <ErrorBoundary>
-      <App />
-    </ErrorBoundary>
-  </StrictMode>,
-)
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <ErrorBoundary>
+        <App />
+      </ErrorBoundary>
+    </StrictMode>,
+  );
+}
+
+bootstrap();

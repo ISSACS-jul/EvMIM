@@ -8,6 +8,7 @@ import { EditarCursoModal } from './components/EditarCursoModal';
 import { ExpedienteEstudianteModal } from './components/ExpedienteEstudianteModal';
 import { CalculadoraNotasWidget } from './components/CalculadoraNotasWidget';
 import { GlobalConfirmDialog, confirmarAccion } from './components/ConfirmModal';
+import { UpdateBanner } from './components/UpdateBanner';
 import {
   GraduationCap,
   Settings,
@@ -184,6 +185,7 @@ function App() {
           onClose={() => setExpedienteOpen(false)}
         />
         <CalculadoraNotasWidget />
+        <UpdateBanner />
         <GlobalConfirmDialog />
       </div>
     );
@@ -494,6 +496,7 @@ function App() {
         />
       )}
       <CalculadoraNotasWidget />
+      <UpdateBanner />
       <GlobalConfirmDialog />
     </div>
   );

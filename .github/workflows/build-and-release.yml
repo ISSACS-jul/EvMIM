@@ -64,6 +64,26 @@ jobs:
       - name: Install frontend dependencies
         run: npm install
 
+      # Leer archivo VERSION y aplicarlo a package.json, tauri.conf.json y Cargo.toml
+      - name: Sync version from VERSION file
+        shell: bash
+        run: |
+          node -e "
+            const fs = require('fs');
+            if (!fs.existsSync('VERSION')) process.exit(0);
+            const v = fs.readFileSync('VERSION', 'utf8').trim().replace(/^v/i, '');
+            if (!v) process.exit(0);
+            console.log('Aplicando version desde archivo VERSION:', v);
+            for (const f of ['package.json', 'src-tauri/tauri.conf.json']) {
+              const j = JSON.parse(fs.readFileSync(f, 'utf8'));
+              j.version = v;
+              fs.writeFileSync(f, JSON.stringify(j, null, 2) + '\n');
+            }
+            const cargo = fs.readFileSync('src-tauri/Cargo.toml', 'utf8')
+              .replace(/^version\s*=\s*\"[^\"]+\"/m, 'version = \"' + v + '\"');
+            fs.writeFileSync('src-tauri/Cargo.toml', cargo);
+          "
+
       # Compilar Frontend y Tauri
       - name: Build Tauri Application
         run: npx @tauri-apps/cli build
@@ -124,21 +144,14 @@ jobs:
         with:
           path: release-artifacts
 
-      - name: Create GitHub Release
+      - name: Create or Update GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           name: EvMIM ${{ github.ref_name }}
           tag_name: ${{ github.ref_name }}
           draft: false
           prerelease: false
+          generate_release_notes: true
           files: |
             release-artifacts/EvMIM.AppImage/EvMIM.AppImage
             release-artifacts/EvMIM.exe/EvMIM.exe
-          body: |
-            ## EvMIM ${{ github.ref_name }} - Versión Oficial
-            
-            Sistema de Calificaciones y Gestión Académica de Cursos y Notas.
-            
-            ### Descargas disponibles:
-            - **Windows (Portable .exe)**: `EvMIM.exe` (No requiere instalación, doble clic y ejecutar)
-            - **Linux (.AppImage)**: `EvMIM.AppImage` (Ejecutable portable para cualquier distribución de Linux)

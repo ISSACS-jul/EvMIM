@@ -1,10 +1,11 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import JSZip from 'jszip';
 import { invoke } from '@tauri-apps/api/core';
 import { ConfiguracionSistema, CategoriaEvaluacion, TemaVisual, BackupData } from '../types';
 import { DatabaseService } from '../services/db';
 import { TEMAS_INFO, ESCALAS_UI, aplicarTemaVisual, aplicarEscalaUI } from '../services/theme';
 import { guardarArchivoConDialogo } from '../services/fileSaver';
+import pkg from '../../package.json';
 import {
   Save,
   Plus,
@@ -22,7 +23,10 @@ import {
   FileJson,
   Filter,
   FolderOpen,
+  Globe,
+  RefreshCw,
 } from 'lucide-react';
+import type { UpdateInfo } from './UpdateBanner';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -45,7 +49,25 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, o
     nombreArchivo: string;
     esEspecifica: boolean;
   } | null>(null);
+  const [webServerUrl, setWebServerUrl] = useState<string | null>(null);
+  const [webPort, setWebPort] = useState<number>(4173);
+  const [appVersion, setAppVersion] = useState<string>(`v${pkg.version}`);
+  const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [installingUpdate, setInstallingUpdate] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const isTauriApp = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+
+  useEffect(() => {
+    if (!isOpen || !isTauriApp) return;
+    invoke<string | null>('estado_servidor_web')
+      .then(url => setWebServerUrl(url || null))
+      .catch(() => {});
+    invoke<string>('obtener_version_actual')
+      .then(v => setAppVersion(v))
+      .catch(() => {});
+  }, [isOpen, isTauriApp]);
 
   const cursosDisponibles = DatabaseService.getCursos();
   const asignaturasDisponibles = DatabaseService.getAsignaturas();
@@ -247,6 +269,68 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, o
       setTimeout(() => setBackupStatus(null), 5000);
     } catch (err: any) {
       setBackupStatus(`❌ No se pudo abrir la carpeta local: ${err?.message || err}`);
+    }
+  };
+
+  const handleToggleWebServer = async () => {
+    try {
+      if (!isTauriApp) {
+        setBackupStatus(
+          'Ya estás usando EvMIM en modo navegador web. En la app de escritorio (.AppImage / .exe) este botón inicia el servidor SSH.'
+        );
+        setTimeout(() => setBackupStatus(null), 4500);
+        return;
+      }
+      if (webServerUrl) {
+        await invoke('detener_servidor_web');
+        setWebServerUrl(null);
+        setBackupStatus('✓ Servidor web detenido.');
+      } else {
+        const url = await invoke<string>('iniciar_servidor_web', { port: webPort, lan: false });
+        setWebServerUrl(url);
+        setBackupStatus(`✓ Servidor web activo en ${url}`);
+      }
+      setTimeout(() => setBackupStatus(null), 3500);
+    } catch (err: any) {
+      setBackupStatus(`❌ Error con servidor web: ${err?.message || err}`);
+    }
+  };
+
+  const handleBuscarActualizacion = async () => {
+    if (!isTauriApp) {
+      setBackupStatus('La búsqueda e instalación automática de actualizaciones funciona en la app de escritorio.');
+      setTimeout(() => setBackupStatus(null), 4000);
+      return;
+    }
+    setCheckingUpdate(true);
+    try {
+      const res = await invoke<UpdateInfo>('comprobar_actualizacion');
+      setUpdateInfo(res);
+      if (res.disponible) {
+        setBackupStatus(`✓ Nueva versión disponible: ${res.versionNueva} (actual: ${res.versionActual})`);
+      } else {
+        setBackupStatus(`✓ EvMIM está actualizado (${res.versionActual}).`);
+        setTimeout(() => setBackupStatus(null), 3500);
+      }
+    } catch (err: any) {
+      setBackupStatus(`❌ ${typeof err === 'string' ? err : err?.message || 'Error al comprobar actualizaciones'}`);
+    } finally {
+      setCheckingUpdate(false);
+    }
+  };
+
+  const handleInstalarActualizacion = async () => {
+    if (!updateInfo?.downloadUrl) return;
+    setInstallingUpdate(true);
+    setBackupStatus('Descargando e instalando actualización...');
+    try {
+      await invoke('instalar_actualizacion', {
+        downloadUrl: updateInfo.downloadUrl,
+        sha256Esperado: updateInfo.sha256,
+      });
+    } catch (err: any) {
+      setInstallingUpdate(false);
+      setBackupStatus(`❌ ${typeof err === 'string' ? err : err?.message || 'Error al instalar'}`);
     }
   };
 
@@ -729,6 +813,127 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, o
               </button>
             </div>
 
+            {/* Control de Modo Servidor Web / Acceso Remoto SSH */}
+            <div className="mt-3 p-3.5 bg-slate-800/70 border border-slate-700 rounded-xl space-y-2.5">
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <div className="flex items-center gap-3">
+                  <div
+                    className={`w-9 h-9 rounded-lg border flex items-center justify-center flex-shrink-0 ${
+                      webServerUrl || !isTauriApp
+                        ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400'
+                        : 'bg-slate-700/70 border-slate-600 text-slate-400'
+                    }`}
+                  >
+                    <Globe className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <div className="text-xs font-bold text-slate-200 flex items-center gap-2">
+                      Modo Servidor Web (Acceso SSH)
+                      {(webServerUrl || !isTauriApp) && (
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                          {isTauriApp ? 'Activo' : 'Navegador'}
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-[11px] text-slate-400">
+                      Permite usar EvMIM desde otro PC vía túnel SSH o ejecutar con <code className="text-sky-300">--web</code> por terminal
+                    </div>
+                  </div>
+                </div>
+
+                {isTauriApp ? (
+                  <div className="flex items-center gap-2">
+                    {!webServerUrl && (
+                      <input
+                        type="number"
+                        min={1024}
+                        max={65535}
+                        value={webPort}
+                        onChange={e => setWebPort(parseInt(e.target.value) || 4173)}
+                        className="w-20 px-2 py-1 bg-slate-900 border border-slate-700 rounded-lg text-xs text-center font-bold text-slate-200 outline-none"
+                        title="Puerto local del servidor"
+                      />
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleToggleWebServer}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition shadow ${
+                        webServerUrl
+                          ? 'bg-rose-600/80 hover:bg-rose-600 text-white'
+                          : 'bg-sky-600 hover:bg-sky-500 text-white'
+                      }`}
+                    >
+                      {webServerUrl ? 'Detener' : 'Iniciar Web'}
+                    </button>
+                  </div>
+                ) : (
+                  <span className="text-[11px] font-semibold text-emerald-400 px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
+                    En ejecución web
+                  </span>
+                )}
+              </div>
+
+              {webServerUrl && (
+                <div className="bg-slate-900/80 border border-slate-700/80 rounded-lg p-2.5 text-[11px] space-y-1">
+                  <div className="text-slate-300">
+                    URL local: <code className="text-emerald-400 font-mono font-bold">{webServerUrl}</code>
+                  </div>
+                  <div className="text-slate-400">
+                    Túnel desde otro PC:{' '}
+                    <code className="text-sky-300 font-mono">
+                      ssh -L {webPort}:127.0.0.1:{webPort} usuario@ip-de-este-equipo
+                    </code>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Comprobación de Actualizaciones (GitHub Releases) */}
+            <div className="mt-3 p-3.5 bg-slate-800/70 border border-slate-700 rounded-xl space-y-2.5">
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-lg bg-slate-700/70 border border-slate-600 flex items-center justify-center text-sky-400 flex-shrink-0">
+                    <RefreshCw className={`w-4 h-4 ${checkingUpdate || installingUpdate ? 'animate-spin' : ''}`} />
+                  </div>
+                  <div>
+                    <div className="text-xs font-bold text-slate-200 flex items-center gap-2">
+                      Actualizaciones de EvMIM
+                      {appVersion && (
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 font-mono">
+                          {appVersion}
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-[11px] text-slate-400">
+                      Comprueba nuevas versiones publicadas en GitHub Releases y actualiza automáticamente
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  {updateInfo?.disponible && (
+                    <button
+                      type="button"
+                      disabled={installingUpdate}
+                      onClick={handleInstalarActualizacion}
+                      className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white text-xs font-bold flex items-center gap-1.5 shadow transition"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      {installingUpdate ? 'Instalando...' : `Instalar ${updateInfo.versionNueva}`}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={checkingUpdate || installingUpdate}
+                    onClick={handleBuscarActualizacion}
+                    className="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 disabled:opacity-60 text-slate-200 text-xs font-semibold transition border border-slate-600"
+                  >
+                    {checkingUpdate ? 'Buscando...' : 'Buscar actualizaciones'}
+                  </button>
+                </div>
+              </div>
+            </div>
+
             {/* Subpanel de Confirmación de Importación (Combinar vs Reemplazar) */}
             {pendienteImportarJson && (
               <div className="mt-3 p-4 bg-amber-500/10 border border-amber-500/40 rounded-xl space-y-3">
@@ -913,11 +1118,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, o
           </section>
         </div>
 
-        <div className="flex justify-end gap-2 mt-6 pt-4 border-t border-slate-700">
-          <button onClick={handleCancelar} className="px-4 py-2 border border-slate-700 rounded-xl text-sm text-slate-400 hover:bg-slate-700 transition">Cancelar</button>
-          <button onClick={handleGuardar} className="px-5 py-2 bg-sky-600 hover:bg-sky-500 text-white rounded-xl text-sm font-medium flex items-center gap-2 shadow transition">
-            <Save className="w-4 h-4" /> Guardar Parámetros
-          </button>
+        <div className="flex items-center justify-between gap-2 mt-6 pt-4 border-t border-slate-700">
+          <span className="text-[11px] font-mono text-slate-500 select-none">
+            EvMIM {appVersion}
+          </span>
+          <div className="flex justify-end gap-2">
+            <button onClick={handleCancelar} className="px-4 py-2 border border-slate-700 rounded-xl text-sm text-slate-400 hover:bg-slate-700 transition">Cancelar</button>
+            <button onClick={handleGuardar} className="px-5 py-2 bg-sky-600 hover:bg-sky-500 text-white rounded-xl text-sm font-medium flex items-center gap-2 shadow transition">
+              <Save className="w-4 h-4" /> Guardar Parámetros
+            </button>
+          </div>
         </div>
       </div>
     </div>

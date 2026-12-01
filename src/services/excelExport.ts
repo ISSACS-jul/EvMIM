@@ -48,14 +48,15 @@ const colLetter = (col1Based: number): string => {
 export async function exportarPlanillaExcel(
   curso: Curso,
   periodo: number,
-  asignatura?: Asignatura | null
+  asignatura?: Asignatura | null,
+  filtroReporte: 'todos' | 'pierden' | 'basico' = 'todos'
 ): Promise<void> {
   const config = DatabaseService.getConfiguracion();
   const categorias = DatabaseService.getCategorias();
   const todosEstudiantes = DatabaseService.getEstudiantes(curso.id);
   const targetId = asignatura?.id || curso.id;
 
-  const estudiantes = ordenarPorApellido(
+  const estudiantesBase = ordenarPorApellido(
     asignatura
       ? todosEstudiantes.filter(
           e => !e.asignaturaIds || e.asignaturaIds.length === 0 || e.asignaturaIds.includes(asignatura.id)
@@ -72,6 +73,36 @@ export async function exportarPlanillaExcel(
     const cal = calificaciones.find(c => c.estudianteId === estId && c.actividadId === actId);
     return cal ? cal.nota : null;
   };
+
+  const getNotaFinalEfectiva = (estId: string): number | null => {
+    const rec = DatabaseService.getRecuperacion(estId, targetId);
+    const pm = rec?.planesMejora?.[periodo];
+    if (pm?.presenta && pm.aprobo && pm.nota !== undefined) {
+      return pm.nota;
+    }
+    let suma = 0;
+    let pesoTotal = 0;
+    for (const cat of categoriasCon) {
+      const actsCat = actividades.filter(a => a.categoriaId === cat.id);
+      const notas = actsCat.map(a => getNota(estId, a.id)).filter((n): n is number => n !== null);
+      if (notas.length > 0) {
+        const promCat = notas.reduce((a, b) => a + b, 0) / notas.length;
+        suma += promCat * (cat.pesoPorcentaje / 100);
+        pesoTotal += cat.pesoPorcentaje;
+      }
+    }
+    if (pesoTotal === 0) return null;
+    return suma / (pesoTotal / 100);
+  };
+
+  const rangoBasicoMax = config.rangoBasicoMax ?? Number((config.notaAprobatoria + 0.9).toFixed(2));
+  const estudiantes = estudiantesBase.filter(e => {
+    if (filtroReporte === 'todos') return true;
+    const n = getNotaFinalEfectiva(e.id);
+    if (n === null) return false;
+    if (filtroReporte === 'pierden') return n < config.notaAprobatoria;
+    return n >= config.notaAprobatoria && n <= rangoBasicoMax;
+  });
 
   const wb = new ExcelJS.Workbook();
   wb.creator = 'EvMIM';
@@ -426,7 +457,9 @@ export async function exportarPlanillaExcel(
   const buffer = await wb.xlsx.writeBuffer();
   const safeCurso = curso.nombre.replace(/[^a-zA-Z0-9_-]/g, '_');
   const safeAsig = (asignatura?.nombre || 'General').replace(/[^a-zA-Z0-9_-]/g, '_');
-  const fileName = `Planilla_${safeCurso}_${safeAsig}_P${periodo}.xlsx`;
+  const sufijoFiltro =
+    filtroReporte === 'pierden' ? '_Pierden' : filtroReporte === 'basico' ? '_Basico' : '';
+  const fileName = `Planilla_${safeCurso}_${safeAsig}_P${periodo}${sufijoFiltro}.xlsx`;
   await guardarArchivoConDialogo(
     new Uint8Array(buffer as ArrayBuffer),
     fileName,

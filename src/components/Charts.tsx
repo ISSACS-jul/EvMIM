@@ -16,8 +16,7 @@ export const BoxPlotChart: React.FC<BoxPlotChartProps> = ({
   minNota = 0,
   maxNota = 5,
 }) => {
-  // Cálculo de cuartiles con interpolación lineal estándar (Tukey/Percentiles)
-  // Garantiza que los bigotes (min y max) no colapsen en muestras pequeñas
+  // Cálculo de cuartiles con interpolación lineal estándar (R-7 / PERCENTILE.INC)
   const cuantil = (arr: number[], q: number): number => {
     if (arr.length === 0) return 0;
     if (arr.length === 1) return arr[0];
@@ -31,22 +30,45 @@ export const BoxPlotChart: React.FC<BoxPlotChartProps> = ({
   };
 
   const procesarBoxPlot = (dataset: number[][]) => {
-    return dataset.map(valores => {
-      if (!valores || valores.length === 0) return [0, 0, 0, 0, 0];
-      const ordenados = valores.map(Number).filter(n => !isNaN(n)).sort((a, b) => a - b);
-      if (ordenados.length === 0) return [0, 0, 0, 0, 0];
+    const boxes: number[][] = [];
+    const outliers: [number, number][] = [];
 
-      const min = ordenados[0];
-      const max = ordenados[ordenados.length - 1];
+    dataset.forEach((valores, catIdx) => {
+      if (!valores || valores.length === 0) {
+        boxes.push([0, 0, 0, 0, 0]);
+        return;
+      }
+      const ordenados = valores.map(Number).filter(n => !isNaN(n)).sort((a, b) => a - b);
+      if (ordenados.length === 0) {
+        boxes.push([0, 0, 0, 0, 0]);
+        return;
+      }
+
       const q1 = cuantil(ordenados, 0.25);
       const q2 = cuantil(ordenados, 0.5); // Mediana
       const q3 = cuantil(ordenados, 0.75);
+      const iqr = q3 - q1;
+      const limInf = q1 - 1.5 * iqr;
+      const limSup = q3 + 1.5 * iqr;
 
-      return [min, q1, q2, q3, max];
+      // Bigotes según criterio de Tukey (dentro de 1.5 * IQR)
+      const dentro = ordenados.filter(v => v >= limInf && v <= limSup);
+      const bigoteInf = dentro.length > 0 ? dentro[0] : ordenados[0];
+      const bigoteSup = dentro.length > 0 ? dentro[dentro.length - 1] : ordenados[ordenados.length - 1];
+
+      for (const v of ordenados) {
+        if (v < limInf || v > limSup) {
+          outliers.push([catIdx, v]);
+        }
+      }
+
+      boxes.push([bigoteInf, q1, q2, q3, bigoteSup]);
     });
+
+    return { boxes, outliers };
   };
 
-  const boxData = procesarBoxPlot(datos);
+  const { boxes: boxData, outliers: outlierData } = procesarBoxPlot(datos);
 
   const option = {
     backgroundColor: 'transparent',
@@ -61,16 +83,25 @@ export const BoxPlotChart: React.FC<BoxPlotChartProps> = ({
       borderColor: '#475569',
       textStyle: { color: '#f8fafc', fontSize: 12 },
       formatter: (param: any) => {
+        if (param.seriesType === 'scatter' && Array.isArray(param.data)) {
+          return `
+            <div style="font-size:12px; line-height: 1.5; padding: 2px;">
+              <b style="color: #fb7185;">Valor atípico (Outlier)</b><br/>
+              Nota: <b>${param.data[1]}</b>
+            </div>
+          `;
+        }
         if (!param.data) return '';
-        const [min, q1, q2, q3, max] = param.data;
+        const vals = Array.isArray(param.data) && param.data.length === 6 ? param.data.slice(1) : param.data;
+        const [min, q1, q2, q3, max] = vals;
         return `
           <div style="font-size:12px; line-height: 1.6; padding: 2px;">
             <b style="color: #38bdf8; font-size: 13px;">${param.name}</b><br/>
-            Top Bigote (Máx): <b>${max}</b><br/>
-            Caja Q3 (75%): <b>${q3}</b><br/>
+            Bigote Superior: <b>${max}</b><br/>
+            Cuartil Q3 (75%): <b>${q3}</b><br/>
             Mediana (Q2): <b style="color: #fbbf24;">${q2}</b><br/>
-            Caja Q1 (25%): <b>${q1}</b><br/>
-            Base Bigote (Mín): <b>${min}</b>
+            Cuartil Q1 (25%): <b>${q1}</b><br/>
+            Bigote Inferior: <b>${min}</b>
           </div>
         `;
       },
@@ -118,6 +149,17 @@ export const BoxPlotChart: React.FC<BoxPlotChartProps> = ({
             shadowBlur: 6,
             shadowColor: '#38bdf866',
           },
+        },
+      },
+      {
+        name: 'Valores atípicos',
+        type: 'scatter',
+        data: outlierData,
+        symbolSize: 7,
+        itemStyle: {
+          color: '#fb7185',
+          borderColor: '#fff',
+          borderWidth: 1,
         },
       },
     ],
