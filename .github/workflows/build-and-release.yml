@@ -71,9 +71,12 @@ jobs:
           node -e "
             const fs = require('fs');
             if (!fs.existsSync('VERSION')) process.exit(0);
-            const v = fs.readFileSync('VERSION', 'utf8').trim().replace(/^v/i, '');
-            if (!v) process.exit(0);
-            console.log('Aplicando version desde archivo VERSION:', v);
+            let raw = fs.readFileSync('VERSION', 'utf8').trim().replace(/^v/i, '').replace(/,/g, '.');
+            if (!raw) process.exit(0);
+            const nums = raw.split('.').map(n => String(parseInt(n, 10) || 0));
+            while (nums.length < 3) nums.push('0');
+            const v = nums.slice(0, 3).join('.');
+            console.log('Aplicando version SemVer desde archivo VERSION:', v);
             for (const f of ['package.json', 'src-tauri/tauri.conf.json']) {
               const j = JSON.parse(fs.readFileSync(f, 'utf8'));
               j.version = v;
