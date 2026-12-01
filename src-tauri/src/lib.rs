@@ -102,6 +102,73 @@ fn escribir_archivo_db(db_path: &PathBuf, contenido: &str) -> Result<(), String>
         .map_err(|e| format!("Error escribiendo evmim_db.json: {}", e))
 }
 
+fn manejar_peticion_web(mut req: tiny_http::Request, db_path: &PathBuf) {
+    let url_raw = req.url().to_string();
+    let path_clean = url_raw.split('?').next().unwrap_or("/");
+
+    // API de almacenamiento sincronizado
+    if path_clean == "/api/storage" {
+        match req.method() {
+            tiny_http::Method::Get => {
+                let body = leer_archivo_db(db_path);
+                let resp = tiny_http::Response::from_string(body).with_header(
+                    tiny_http::Header::from_bytes("Content-Type", "application/json; charset=utf-8")
+                        .unwrap(),
+                );
+                let _ = req.respond(resp);
+            }
+            tiny_http::Method::Post | tiny_http::Method::Put => {
+                let mut body = String::new();
+                if req.as_reader().read_to_string(&mut body).is_ok() {
+                    match escribir_archivo_db(db_path, &body) {
+                        Ok(_) => {
+                            let resp = tiny_http::Response::from_string(r#"{"ok":true}"#)
+                                .with_header(
+                                    tiny_http::Header::from_bytes(
+                                        "Content-Type",
+                                        "application/json; charset=utf-8",
+                                    )
+                                    .unwrap(),
+                                );
+                            let _ = req.respond(resp);
+                        }
+                        Err(e) => {
+                            let resp = tiny_http::Response::from_string(e).with_status_code(500);
+                            let _ = req.respond(resp);
+                        }
+                    }
+                } else {
+                    let _ = req.respond(tiny_http::Response::empty(400));
+                }
+            }
+            _ => {
+                let _ = req.respond(tiny_http::Response::empty(405));
+            }
+        }
+        return;
+    }
+
+    // Servir archivos estáticos embebidos de dist/
+    let rel_path = path_clean.trim_start_matches('/');
+    let file = if rel_path.is_empty() {
+        DIST_DIR.get_file("index.html")
+    } else {
+        DIST_DIR
+            .get_file(rel_path)
+            .or_else(|| DIST_DIR.get_file("index.html"))
+    };
+
+    if let Some(f) = file {
+        let mime = content_type_por_ruta(f.path().to_str().unwrap_or("index.html"));
+        let resp = tiny_http::Response::from_data(f.contents().to_vec()).with_header(
+            tiny_http::Header::from_bytes("Content-Type", mime).unwrap(),
+        );
+        let _ = req.respond(resp);
+    } else {
+        let _ = req.respond(tiny_http::Response::from_string("Not Found").with_status_code(404));
+    }
+}
+
 fn ejecutar_servidor_web(
     server: tiny_http::Server,
     db_path: PathBuf,
@@ -119,74 +186,11 @@ fn ejecutar_servidor_web(
             Err(_) => continue,
         };
 
-        let mut req = match req_opt {
-            Some(r) => r,
-            None => continue,
-        };
-
-        let url_raw = req.url().to_string();
-        let path_clean = url_raw.split('?').next().unwrap_or("/");
-
-        // API de almacenamiento sincronizado
-        if path_clean == "/api/storage" {
-            match req.method() {
-                tiny_http::Method::Get => {
-                    let body = leer_archivo_db(&db_path);
-                    let resp = tiny_http::Response::from_string(body).with_header(
-                        tiny_http::Header::from_bytes("Content-Type", "application/json; charset=utf-8")
-                            .unwrap(),
-                    );
-                    let _ = req.respond(resp);
-                }
-                tiny_http::Method::Post | tiny_http::Method::Put => {
-                    let mut body = String::new();
-                    if req.as_reader().read_to_string(&mut body).is_ok() {
-                        match escribir_archivo_db(&db_path, &body) {
-                            Ok(_) => {
-                                let resp = tiny_http::Response::from_string(r#"{"ok":true}"#)
-                                    .with_header(
-                                        tiny_http::Header::from_bytes(
-                                            "Content-Type",
-                                            "application/json; charset=utf-8",
-                                        )
-                                        .unwrap(),
-                                    );
-                                let _ = req.respond(resp);
-                            }
-                            Err(e) => {
-                                let resp = tiny_http::Response::from_string(e).with_status_code(500);
-                                let _ = req.respond(resp);
-                            }
-                        }
-                    } else {
-                        let _ = req.respond(tiny_http::Response::empty(400));
-                    }
-                }
-                _ => {
-                    let _ = req.respond(tiny_http::Response::empty(405));
-                }
-            }
-            continue;
-        }
-
-        // Servir archivos estáticos embebidos de dist/
-        let rel_path = path_clean.trim_start_matches('/');
-        let file = if rel_path.is_empty() {
-            DIST_DIR.get_file("index.html")
-        } else {
-            DIST_DIR
-                .get_file(rel_path)
-                .or_else(|| DIST_DIR.get_file("index.html"))
-        };
-
-        if let Some(f) = file {
-            let mime = content_type_por_ruta(f.path().to_str().unwrap_or("index.html"));
-            let resp = tiny_http::Response::from_data(f.contents().to_vec()).with_header(
-                tiny_http::Header::from_bytes("Content-Type", mime).unwrap(),
-            );
-            let _ = req.respond(resp);
-        } else {
-            let _ = req.respond(tiny_http::Response::from_string("Not Found").with_status_code(404));
+        if let Some(req) = req_opt {
+            let db_clone = db_path.clone();
+            std::thread::spawn(move || {
+                manejar_peticion_web(req, &db_clone);
+            });
         }
     }
 }
@@ -262,10 +266,22 @@ fn iniciar_servidor_web(
     let db_path = dir.join("evmim_db.json");
     let stop_flag = Arc::new(AtomicBool::new(false));
     let flag_clone = stop_flag.clone();
+    let db_clone = db_path.clone();
 
     std::thread::spawn(move || {
-        ejecutar_servidor_web(server, db_path, Some(flag_clone));
+        ejecutar_servidor_web(server, db_clone, Some(flag_clone));
     });
+
+    // También escuchar en IPv6 ::1 por si el túnel SSH resuelve localhost a ::1
+    if !lan.unwrap_or(false) {
+        if let Ok(server_v6) = tiny_http::Server::http(&format!("[::1]:{}", p)) {
+            let flag_v6 = stop_flag.clone();
+            let db_v6 = db_path.clone();
+            std::thread::spawn(move || {
+                ejecutar_servidor_web(server_v6, db_v6, Some(flag_v6));
+            });
+        }
+    }
 
     let url = format!("http://127.0.0.1:{}", p);
     *state = Some(WebServerHandle {
@@ -598,17 +614,17 @@ pub fn run() {
             }
         };
 
-        println!("==========================================================");
-        println!("  EvMIM - Modo Servidor Web Activo");
-        println!("  URL local : http://127.0.0.1:{}", port);
-        if lan {
-            println!("  Modo LAN  : Escuchando en todas las interfaces (0.0.0.0:{})", port);
-        } else {
-            println!("  Tunel SSH : ssh -L {}:127.0.0.1:{} usuario@este-equipo", port, port);
+        println!("EvMIM Web: http://127.0.0.1:{}  (Ctrl+C para salir)", port);
+
+        // También escuchar en IPv6 ::1 por si el túnel SSH usa localhost -> ::1
+        if !lan {
+            if let Ok(server_v6) = tiny_http::Server::http(&format!("[::1]:{}", port)) {
+                let db_v6 = db_path.clone();
+                std::thread::spawn(move || {
+                    ejecutar_servidor_web(server_v6, db_v6, None);
+                });
+            }
         }
-        println!("  Datos     : {}", db_path.display());
-        println!("  Presiona Ctrl+C para detener el servidor.");
-        println!("==========================================================");
 
         ejecutar_servidor_web(server, db_path, None);
         return;
