@@ -319,8 +319,8 @@ struct UpdateInfo {
     version_actual: String,
     version_nueva: String,
     notas: String,
-    download_url: String,
-    sha256: Option<String>,
+    url_descarga: String,
+    sha256_esperado: Option<String>,
     nombre_asset: String,
     tamano_bytes: u64,
 }
@@ -388,21 +388,21 @@ async fn comprobar_actualizacion() -> Result<UpdateInfo, String> {
             "EvMIM.AppImage"
         };
 
-        let mut download_url = String::new();
-        let mut sha256: Option<String> = None;
+        let mut url_descarga = String::new();
+        let mut sha256_esperado: Option<String> = None;
         let mut tamano_bytes: u64 = 0;
 
         if let Some(assets) = json["assets"].as_array() {
             for asset in assets {
                 let name = asset["name"].as_str().unwrap_or("");
                 if name.eq_ignore_ascii_case(target_asset_name) {
-                    download_url = asset["browser_download_url"]
+                    url_descarga = asset["browser_download_url"]
                         .as_str()
                         .unwrap_or("")
                         .to_string();
                     tamano_bytes = asset["size"].as_u64().unwrap_or(0);
                     if let Some(digest) = asset["digest"].as_str() {
-                        sha256 = Some(digest.trim_start_matches("sha256:").to_string());
+                        sha256_esperado = Some(digest.trim_start_matches("sha256:").to_string());
                     }
                     break;
                 }
@@ -410,15 +410,15 @@ async fn comprobar_actualizacion() -> Result<UpdateInfo, String> {
         }
 
         let disponible =
-            parse_semver(&tag_name) > parse_semver(&actual) && !download_url.is_empty();
+            parse_semver(&tag_name) > parse_semver(&actual) && !url_descarga.is_empty();
 
         Ok(UpdateInfo {
             disponible,
             version_actual: actual,
             version_nueva: tag_name,
             notas,
-            download_url,
-            sha256,
+            url_descarga,
+            sha256_esperado,
             nombre_asset: target_asset_name.to_string(),
             tamano_bytes,
         })
@@ -430,12 +430,12 @@ async fn comprobar_actualizacion() -> Result<UpdateInfo, String> {
 #[tauri::command]
 async fn instalar_actualizacion(
     app: tauri::AppHandle,
-    download_url: String,
+    url_descarga: String,
     sha256_esperado: Option<String>,
 ) -> Result<(), String> {
     let app_clone = app.clone();
     let target_path = tauri::async_runtime::spawn_blocking(move || -> Result<PathBuf, String> {
-        let resp = ureq::get(&download_url)
+        let resp = ureq::get(&url_descarga)
             .set("User-Agent", "EvMIM-Updater")
             .timeout(Duration::from_secs(300))
             .call()

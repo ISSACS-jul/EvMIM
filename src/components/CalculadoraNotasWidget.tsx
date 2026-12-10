@@ -20,7 +20,7 @@ export const CalculadoraNotasWidget: React.FC = () => {
   const [abierto, setAbierto] = useState(false);
   const [modo, setModo] = useState<'final' | 'faltante'>('final');
 
-  const config = DatabaseService.getConfiguracion();
+  const config = DatabaseService.obtenerConfiguracion();
 
   // Estado Modo 1: Resultado Final
   const [filasFinal, setFilasFinal] = useState<FilaNota[]>([

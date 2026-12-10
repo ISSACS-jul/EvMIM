@@ -19,4 +19,6 @@ async function bootstrap() {
   );
 }
 
-bootstrap();
+void bootstrap().catch((error: unknown) => {
+  console.error('Error al iniciar la aplicación:', error);
+});

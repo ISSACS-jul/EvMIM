@@ -5,11 +5,11 @@ export interface ConfiguracionSistema {
   minNota: number;
   maxNota: number;
   notaAprobatoria: number;
-  periodosCount: number;
-  pesosPeriodos: number[]; // e.g. [25, 25, 25, 25]
-  rangoBajoMax?: number; // Límite superior Desempeño Bajo (ej: 2.9)
-  rangoBasicoMax?: number; // Límite superior Desempeño Básico (ej: 3.9)
-  rangoAltoMax?: number; // Límite superior Desempeño Alto (ej: 4.5)
+  cantidadPeriodos: number;
+  pesosPeriodos: number[];
+  rangoBajoMax?: number;
+  rangoBasicoMax?: number;
+  rangoAltoMax?: number;
   temaVisual?: TemaVisual;
   escalaUI?: number;
 }
@@ -17,34 +17,32 @@ export interface ConfiguracionSistema {
 export interface CategoriaEvaluacion {
   id: string;
   nombre: string;
-  pesoPorcentaje: number; // e.g. 20 para 20%
+  pesoPorcentaje: number;
   color: string;
 }
 
 export interface AnioLectivo {
   id: string;
-  nombre: string; // e.g. "2026", "2025" o "Año 2026"
+  nombre: string;
 }
 
 export interface Curso {
   id: string;
-  nombre: string; // e.g. "Séptimo A", "Octavo", "Noveno", "10°A"
+  nombre: string;
   anioId: string;
-  anio?: number; // Para compatibilidad
   periodoActual: number;
 }
 
 export interface Asignatura {
   id: string;
-  cursoId: string; // Curso/Grado al que pertenece (ej: Séptimo)
-  nombre: string; // e.g. "Matemáticas", "Física", "Lenguaje"
-  periodoActual: number;
+  cursoId: string;
+  nombre: string;
 }
 
 export interface MatriculaEstudiante {
   anioId: string;
   cursoId: string;
-  materiaIds: string[]; // Asignaturas inscritas en ese curso y año
+  asignaturaIds: string[];
 }
 
 export interface Estudiante {
@@ -52,24 +50,23 @@ export interface Estudiante {
   codigo: string;
   nombre: string;
   apellido: string;
-  matriculas?: MatriculaEstudiante[]; // Historial académico del estudiante a lo largo de los años
-  cursoIds: string[]; // Cursos a los que ha pertenecido / pertenece
-  asignaturaIds?: string[]; // IDs de asignaturas a las que está vinculado
-  cursoId?: string; // Para compatibilidad hacia atrás
+  matriculas?: MatriculaEstudiante[];
+  cursoIds: string[];
+  asignaturaIds?: string[];
 }
 
 export interface Actividad {
   id: string;
-  cursoId: string; // ID del curso o asignatura evaluada
-  asignaturaId?: string; // ID específico de asignatura si aplica
-  periodo: number;
+  cursoId: string;
+  asignaturaId?: string;
   categoriaId: string;
+  periodo: number;
   titulo: string;
   descripcion: string;
   fechaActividad: string;
   fechaCalificacion: string;
   archivoAdjuntoNombre?: string;
-  archivoAdjuntoBase64?: string; // Para almacenar pdf/rúbrica localmente
+  archivoAdjuntoBase64?: string;
 }
 
 export interface Calificacion {
@@ -80,21 +77,19 @@ export interface Calificacion {
   observaciones?: string;
 }
 
-// Interfaz enriquecida para el modelo de objeto Estudiante
 export interface ResumenEstudiante {
   estudiante: Estudiante;
-  cursoId?: string;
-  cursoNombre?: string;
-  promedioGeneral: number;
+  cursoId: string;
+  cursoNombre: string;
   promedioPeriodoActual: number;
   promediosPorPeriodo: { [periodo: number]: number };
   promediosPorCategoria: { [categoriaId: string]: number };
-  calificacionesCount: number;
+  cantidadCalificaciones: number;
   estadoAprobacion: 'aprobado' | 'en_riesgo' | 'reprobado';
-  notaNecesariaEstimada?: number; // Cuánto necesita para alcanzar la nota aprobatoria
-  promedioAcumuladoAnio?: number; // Promedio del año asumiendo nota mínima en periodos vacíos
-  notaNecesariaAnio?: number; // Nota definitiva necesaria para aprobar el año (visible en el último periodo)
-  yaAproboAnio?: boolean; // Indica si con los periodos previos ya aseguró la aprobación del año
+  promedioAcumuladoAnio?: number;
+  notaNecesariaAnio?: number;
+  yaAproboAnio?: boolean;
+  notaNecesariaEstimada?: number;
   planMejoraActivo?: PlanMejoraPeriodo;
   habilitacion?: HabilitacionAnual;
 }
@@ -112,20 +107,19 @@ export interface HabilitacionAnual {
 }
 
 export interface RecuperacionAcademica {
-  id: string; // `${estudianteId}__${targetId}`
+  id: string;
   estudianteId: string;
-  targetId: string; // asignaturaId o cursoId
+  objetivoId: string;
   planesMejora: { [periodo: number]: PlanMejoraPeriodo };
   habilitacion?: HabilitacionAnual;
 }
 
-// Historial y Expediente General del Estudiante (Multianual)
 export interface ResumenMateriaHistorial {
   asignaturaId: string;
   asignaturaNombre: string;
   promedioFinal: number;
-  promediosPeriodo: { [periodo: number]: number };
-  calificacionesCount: number;
+  promediosPorPeriodo: { [periodo: number]: number };
+  cantidadCalificaciones: number;
   estado: 'aprobado' | 'en_riesgo' | 'reprobado';
   planesMejora?: { [periodo: number]: PlanMejoraPeriodo };
   habilitacion?: HabilitacionAnual;
@@ -148,7 +142,6 @@ export interface ExpedienteEstudiante {
   aniosCursados: HistorialAnioEstudiante[];
 }
 
-// Evaluador Profundo: estructura para análisis detallado, curvas y rúbricas
 export interface CriterioRubrica {
   id: string;
   nombre: string;
@@ -168,10 +161,10 @@ export interface EvaluacionProfundaDetalle {
   modo: 'aciertos' | 'preguntas' | 'rubrica';
   totalPreguntasOriginal: number;
   totalPreguntasEvaluadas: number;
-  preguntasExcluidas?: number[]; // Lista de preguntas anuladas/excluidas (1-based)
+  preguntasExcluidas?: number[];
   criteriosRubrica?: CriterioRubrica[];
   normalizacionActiva: boolean;
-  estudianteReferenciaId?: string; // ID del estudiante usado como referencia
+  estudianteReferenciaId?: string;
   bonificacionPuntos?: number;
   estudiantesDatos: {
     [estudianteId: string]: EstudianteDatosEvaluacionProfunda;
@@ -179,7 +172,6 @@ export interface EvaluacionProfundaDetalle {
   fechaModificacion: string;
 }
 
-// Estructura completa para respaldo y restauración de datos
 export interface BackupData {
   version: string;
   fechaExportacion: string;
@@ -195,6 +187,3 @@ export interface BackupData {
   evaluacionesProfundas?: EvaluacionProfundaDetalle[];
   recuperaciones?: RecuperacionAcademica[];
 }
-
-
-

@@ -19,13 +19,13 @@ export const EstudiantesManager: React.FC<EstudiantesManagerProps> = ({
   cursoFiltro,
   onChanged,
 }) => {
-  const cursos = DatabaseService.getCursos();
+  const cursos = DatabaseService.obtenerCursos();
   const [todosEstudiantes, setTodosEstudiantes] = useState<Estudiante[]>(
-    DatabaseService.getEstudiantes()
+    DatabaseService.obtenerEstudiantes()
   );
   const [busqueda, setBusqueda] = useState('');
   const [filtroCursoId, setFiltroCursoId] = useState<string>(cursoFiltro ? cursoFiltro.id : 'todos');
-  const [tab, setTab] = useState<'crear' | 'asignar'>('crear');
+  const [pestana, setPestana] = useState<'crear' | 'asignar'>('crear');
 
   // Form nuevo estudiante
   const [formNombre, setFormNombre] = useState('');
@@ -43,7 +43,7 @@ export const EstudiantesManager: React.FC<EstudiantesManagerProps> = ({
   if (!isOpen) return null;
 
   const refresh = () => {
-    setTodosEstudiantes(DatabaseService.getEstudiantes());
+    setTodosEstudiantes(DatabaseService.obtenerEstudiantes());
     onChanged();
   };
 
@@ -63,7 +63,7 @@ export const EstudiantesManager: React.FC<EstudiantesManagerProps> = ({
 
   const handleCrear = () => {
     if (!formNombre.trim() || !formApellido.trim()) return;
-    DatabaseService.addEstudiante({
+    DatabaseService.agregarEstudiante({
       nombre: formNombre.trim(),
       apellido: formApellido.trim(),
       codigo: formCodigo.trim() || `EST-${Date.now().toString().slice(-4)}`,
@@ -88,18 +88,18 @@ export const EstudiantesManager: React.FC<EstudiantesManagerProps> = ({
       mensaje: '¿Eliminar este estudiante del sistema? Sus notas en todos los cursos se perderán.',
     });
     if (!ok) return;
-    DatabaseService.deleteEstudiante(id);
+    DatabaseService.eliminarEstudiante(id);
     refresh();
   };
 
   const handleAgregarCurso = (estudianteId: string, cursoId: string) => {
     if (!cursoId) return;
-    DatabaseService.agregarCursoEstudiante(estudianteId, cursoId);
+    DatabaseService.agregarCursoAEstudiante(estudianteId, cursoId);
     refresh();
   };
 
   const handleRemoverCurso = (estudianteId: string, cursoId: string) => {
-    DatabaseService.removerCursoEstudiante(estudianteId, cursoId);
+    DatabaseService.removerCursoDeEstudiante(estudianteId, cursoId);
     refresh();
   };
 
@@ -146,11 +146,11 @@ export const EstudiantesManager: React.FC<EstudiantesManagerProps> = ({
             <button
               key={t}
               onClick={() => {
-                setTab(t);
+                setPestana(t);
                 setEstudianteEditando(null);
               }}
               className={`flex-1 py-2.5 text-sm font-medium transition ${
-                tab === t ? 'text-sky-400 border-b-2 border-sky-500 font-semibold' : 'text-slate-500 hover:text-slate-300'
+                pestana === t ? 'text-sky-400 border-b-2 border-sky-500 font-semibold' : 'text-slate-500 hover:text-slate-300'
               }`}
             >
               {t === 'crear' ? '+ Crear Estudiante' : '📋 Lista y Asignación de Cursos'}
@@ -160,7 +160,7 @@ export const EstudiantesManager: React.FC<EstudiantesManagerProps> = ({
 
         <div className="overflow-y-auto flex-1 px-6 py-4">
           {/* TAB: CREAR */}
-          {tab === 'crear' && (
+          {pestana === 'crear' && (
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div>
@@ -309,7 +309,7 @@ export const EstudiantesManager: React.FC<EstudiantesManagerProps> = ({
           )}
 
           {/* TAB: LISTA Y ASIGNACIÓN */}
-          {tab === 'asignar' && (
+          {pestana === 'asignar' && (
             <div>
               {/* Barra de búsqueda y filtros */}
               <div className="flex gap-2 mb-4">
@@ -418,7 +418,7 @@ export const EstudiantesManager: React.FC<EstudiantesManagerProps> = ({
                             <span className="text-xs text-amber-400 italic">Sin cursos</span>
                           ) : (
                             cursosDelEstudiante.map(c => {
-                              const anioObj = DatabaseService.getAnios().find(a => a.id === c.anioId);
+                              const anioObj = DatabaseService.obtenerAnios().find(a => a.id === c.anioId);
                               return (
                                 <span
                                   key={c.id}
@@ -454,7 +454,7 @@ export const EstudiantesManager: React.FC<EstudiantesManagerProps> = ({
                             >
                               <option value="" className="bg-slate-800 text-slate-100">+ Inscribir en curso...</option>
                               {cursosDisponiblesParaAgregar.map(c => {
-                                const anioObj = DatabaseService.getAnios().find(a => a.id === c.anioId);
+                                const anioObj = DatabaseService.obtenerAnios().find(a => a.id === c.anioId);
                                 return (
                                   <option key={c.id} value={c.id} className="bg-slate-800 text-slate-100">
                                     {anioObj ? `[Año ${anioObj.nombre}] ` : ''}{c.nombre}

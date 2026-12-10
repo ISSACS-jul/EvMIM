@@ -1,3 +1,6 @@
+# Temporal del agente (definido por AGENTS.md)
+.tmp/
+
 # Node.js & Dependencies
 node_modules/
 npm-debug.log*
@@ -7,10 +10,12 @@ pnpm-debug.log*
 lerna-debug.log*
 .pnpm-store/
 
-# Build Outputs (Frontend)
+# Build Outputs & Test Coverage (Frontend)
 dist/
 dist-ssr/
 build/
+coverage/
+*.tsbuildinfo
 *.local
 
 # Tauri & Rust Build Outputs
@@ -19,8 +24,10 @@ src-tauri/gen/
 target/
 .tauri/
 
-# Binaries & Bundles
+# Binaries, Bundles & Updater Signatures
 *.AppImage
+*.AppImage.tar.gz
+*.sig
 *.deb
 *.rpm
 *.msi

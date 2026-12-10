@@ -9,6 +9,7 @@ import { ExpedienteEstudianteModal } from './components/ExpedienteEstudianteModa
 import { CalculadoraNotasWidget } from './components/CalculadoraNotasWidget';
 import { GlobalConfirmDialog, confirmarAccion } from './components/ConfirmModal';
 import { UpdateBanner } from './components/UpdateBanner';
+import type { UpdateInfo } from './components/UpdateBanner';
 import {
   GraduationCap,
   Settings,
@@ -27,20 +28,22 @@ import {
 import './index.css';
 
 function App() {
-  const [anios, setAnios] = useState<AnioLectivo[]>(DatabaseService.getAnios());
-  const [selectedAnioId, setSelectedAnioId] = useState<string>(
+  const [anios, setAnios] = useState<AnioLectivo[]>(DatabaseService.obtenerAnios());
+  const [anioSeleccionadoId, setAnioSeleccionadoId] = useState<string>(
     anios[0]?.id || ''
   );
 
-  const [cursos, setCursos] = useState<Curso[]>(DatabaseService.getCursos(selectedAnioId));
+  const [cursos, setCursos] = useState<Curso[]>(DatabaseService.obtenerCursos(anioSeleccionadoId));
   const [cursoSeleccionado, setCursoSeleccionado] = useState<Curso | null>(null);
   const [cursoParaEditar, setCursoParaEditar] = useState<Curso | null>(null);
 
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [ajustesAbiertos, setAjustesAbiertos] = useState(false);
   const [estudiantesOpen, setEstudiantesOpen] = useState(false);
   const [expedienteOpen, setExpedienteOpen] = useState(false);
   const [expedienteEstudianteId, setExpedienteEstudianteId] = useState<string | null>(null);
   const [busqueda, setBusqueda] = useState('');
+
+  const [infoActualizacion, setInfoActualizacion] = useState<UpdateInfo | null>(null);
 
   // Form nuevo año
   const [mostrarFormAnio, setMostrarFormAnio] = useState(false);
@@ -51,31 +54,31 @@ function App() {
   const [mostrarFormCurso, setMostrarFormCurso] = useState(false);
 
   const refreshAll = () => {
-    const listaAnios = DatabaseService.getAnios();
+    const listaAnios = DatabaseService.obtenerAnios();
     setAnios(listaAnios);
 
-    let anioActivoId = selectedAnioId;
-    if (!listaAnios.some(a => a.id === anioActivoId) && listaAnios.length > 0) {
+    let anioActivoId: string = anioSeleccionadoId;
+    if (!listaAnios.some((a: AnioLectivo) => a.id === anioActivoId) && listaAnios.length > 0) {
       anioActivoId = listaAnios[0].id;
-      setSelectedAnioId(anioActivoId);
+      setAnioSeleccionadoId(anioActivoId);
     }
 
-    setCursos(DatabaseService.getCursos(anioActivoId));
+    setCursos(DatabaseService.obtenerCursos(anioActivoId));
   };
 
   const handleSeleccionarAnio = (id: string) => {
-    setSelectedAnioId(id);
-    setCursos(DatabaseService.getCursos(id));
+    setAnioSeleccionadoId(id);
+    setCursos(DatabaseService.obtenerCursos(id));
   };
 
   const handleCrearAnio = () => {
     if (!nuevoAnioNombre.trim()) return;
-    const nuevo = DatabaseService.addAnio(nuevoAnioNombre.trim());
+    const nuevo = DatabaseService.agregarAnio(nuevoAnioNombre.trim());
     setNuevoAnioNombre('');
     setMostrarFormAnio(false);
-    setSelectedAnioId(nuevo.id);
-    setAnios(DatabaseService.getAnios());
-    setCursos(DatabaseService.getCursos(nuevo.id));
+    setAnioSeleccionadoId(nuevo.id);
+    setAnios(DatabaseService.obtenerAnios());
+    setCursos(DatabaseService.obtenerCursos(nuevo.id));
   };
 
   const handleEliminarAnio = async (id: string, nombre: string) => {
@@ -84,25 +87,25 @@ function App() {
       mensaje: `¿Eliminar el Año "${nombre}"? Se eliminarán todos los cursos, asignaturas y actividades asociadas a este año.`,
     });
     if (ok) {
-      DatabaseService.deleteAnio(id);
+      DatabaseService.eliminarAnio(id);
       refreshAll();
     }
   };
 
   const handleCrearCurso = () => {
     if (!nuevoCursoNombre.trim()) return;
-    let anioIdDestino = selectedAnioId;
+    let anioIdDestino = anioSeleccionadoId;
     if (!anioIdDestino) {
-      const listaAnios = DatabaseService.getAnios();
+      const listaAnios = DatabaseService.obtenerAnios();
       if (listaAnios.length > 0) {
         anioIdDestino = listaAnios[0].id;
       } else {
-        const anioCreado = DatabaseService.addAnio(String(new Date().getFullYear()));
+        const anioCreado = DatabaseService.agregarAnio(String(new Date().getFullYear()));
         anioIdDestino = anioCreado.id;
       }
-      setSelectedAnioId(anioIdDestino);
+      setAnioSeleccionadoId(anioIdDestino);
     }
-    const nuevo = DatabaseService.addCurso(nuevoCursoNombre.trim(), anioIdDestino);
+    const nuevo = DatabaseService.agregarCurso(nuevoCursoNombre.trim(), anioIdDestino);
     setNuevoCursoNombre('');
     setMostrarFormCurso(false);
     refreshAll();
@@ -116,7 +119,7 @@ function App() {
     refreshAll();
   };
 
-  const anioActualObj = anios.find(a => a.id === selectedAnioId) || anios[0];
+  const anioActualObj = anios.find(a => a.id === anioSeleccionadoId) || anios[0];
 
   const cursosFiltrados = cursos.filter(c =>
     c.nombre.toLowerCase().includes(busqueda.toLowerCase())
@@ -139,7 +142,7 @@ function App() {
               Mis Cursos
             </button>
             <ChevronRight className="w-4 h-4 text-slate-600" />
-            <span className="text-slate-400 text-xs">Año {anioActualObj?.nombre || cursoSeleccionado.anio}</span>
+            <span className="text-slate-400 text-xs">Año {anioActualObj?.nombre || cursoSeleccionado.anioId}</span>
             <ChevronRight className="w-4 h-4 text-slate-600" />
             <span className="text-slate-200 font-semibold">{cursoSeleccionado.nombre}</span>
           </div>
@@ -156,7 +159,7 @@ function App() {
               Expediente Estudiantes
             </button>
             <button
-              onClick={() => setSettingsOpen(true)}
+              onClick={() => setAjustesAbiertos(true)}
               className="p-2 text-slate-500 hover:text-slate-200 hover:bg-slate-700 rounded-lg transition"
               title="Configuración"
             >
@@ -175,8 +178,8 @@ function App() {
           />
         </div>
         <SettingsModal
-          isOpen={settingsOpen}
-          onClose={() => setSettingsOpen(false)}
+          isOpen={ajustesAbiertos}
+          onClose={() => setAjustesAbiertos(false)}
           onSaved={refreshAll}
         />
         <ExpedienteEstudianteModal
@@ -185,7 +188,7 @@ function App() {
           onClose={() => setExpedienteOpen(false)}
         />
         <CalculadoraNotasWidget />
-        <UpdateBanner />
+        <UpdateBanner info={infoActualizacion} />
         <GlobalConfirmDialog />
       </div>
     );
@@ -225,7 +228,7 @@ function App() {
             Estudiantes
           </button>
           <button
-            onClick={() => setSettingsOpen(true)}
+            onClick={() => setAjustesAbiertos(true)}
             className="flex items-center gap-1.5 text-sm text-slate-400 hover:text-slate-100 hover:bg-slate-700 px-3 py-2 rounded-lg transition"
           >
             <Settings className="w-4 h-4" />
@@ -288,7 +291,7 @@ function App() {
               </span>
             ) : (
               anios.map(a => {
-                const activo = a.id === selectedAnioId;
+                const activo = a.id === anioSeleccionadoId;
                 return (
                   <div
                     key={a.id}
@@ -398,9 +401,9 @@ function App() {
         ) : (
           <div className="space-y-3">
             {cursosFiltrados.map(curso => {
-              const estudiantesCurso = DatabaseService.getEstudiantes(curso.id);
-              const asignaturasCurso = DatabaseService.getAsignaturas(curso.id);
-              const actividades = DatabaseService.getActividades(curso.id, curso.periodoActual);
+              const estudiantesCurso = DatabaseService.obtenerEstudiantes(curso.id);
+              const asignaturasCurso = DatabaseService.obtenerAsignaturas(curso.id);
+              const actividades = DatabaseService.obtenerActividades(curso.id, curso.periodoActual);
 
               return (
                 <div
@@ -445,7 +448,7 @@ function App() {
                           mensaje: `¿Eliminar el curso "${curso.nombre}"? Se perderán todas sus asignaturas, actividades y notas.`,
                         });
                         if (ok) {
-                          DatabaseService.deleteCurso(curso.id);
+                          DatabaseService.eliminarCurso(curso.id);
                           refreshAll();
                         }
                       }}
@@ -463,10 +466,10 @@ function App() {
         )}
       </main>
 
-      {settingsOpen && (
+      {ajustesAbiertos && (
         <SettingsModal
-          isOpen={settingsOpen}
-          onClose={() => setSettingsOpen(false)}
+          isOpen={ajustesAbiertos}
+          onClose={() => setAjustesAbiertos(false)}
           onSaved={refreshAll}
         />
       )}
@@ -496,7 +499,7 @@ function App() {
         />
       )}
       <CalculadoraNotasWidget />
-      <UpdateBanner />
+      <UpdateBanner info={infoActualizacion} />
       <GlobalConfirmDialog />
     </div>
   );

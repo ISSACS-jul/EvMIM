@@ -29,8 +29,8 @@ export const Planilla: React.FC<PlanillaProps> = ({
   onFiltroReporteChange,
   onRefresh,
 }) => {
-  const config = DatabaseService.getConfiguracion();
-  const categorias = DatabaseService.getCategorias();
+  const config = DatabaseService.obtenerConfiguracion();
+  const categorias = DatabaseService.obtenerCategorias();
   const [estudiantes, setEstudiantes] = useState<Estudiante[]>([]);
   const [actividades, setActividades] = useState<Actividad[]>([]);
   const [calificaciones, setCalificaciones] = useState<Calificacion[]>([]);
@@ -92,7 +92,7 @@ export const Planilla: React.FC<PlanillaProps> = ({
     });
 
     if (lote.length > 0) {
-      DatabaseService.saveCalificacionesLote(lote);
+      DatabaseService.guardarLoteCalificaciones(lote);
       setCeldaEditando(null);
       setRefresh(r => r + 1);
       onRefresh?.();
@@ -113,10 +113,10 @@ export const Planilla: React.FC<PlanillaProps> = ({
   };
 
   useEffect(() => {
-    const todosCurso = DatabaseService.getEstudiantes(curso.id);
+    const todosCurso = DatabaseService.obtenerEstudiantes(curso.id);
     const actsLoaded = asignaturaId
-      ? DatabaseService.getActividades(asignaturaId, periodo)
-      : DatabaseService.getActividades(curso.id, periodo);
+      ? DatabaseService.obtenerActividades(asignaturaId, periodo)
+      : DatabaseService.obtenerActividades(curso.id, periodo);
     if (asignaturaId) {
       const filtrados = todosCurso.filter(
         e => !e.asignaturaIds || e.asignaturaIds.length === 0 || e.asignaturaIds.includes(asignaturaId)
@@ -130,7 +130,7 @@ export const Planilla: React.FC<PlanillaProps> = ({
     // Cargar únicamente las calificaciones de las actividades visibles en esta planilla
     const califsFiltradas: Calificacion[] = [];
     for (const act of actsLoaded) {
-      califsFiltradas.push(...DatabaseService.getCalificaciones(act.id));
+      califsFiltradas.push(...DatabaseService.obtenerCalificaciones(act.id));
     }
     setCalificaciones(califsFiltradas);
   }, [curso.id, periodo, asignaturaId, refresh, refreshTrigger]);
@@ -145,16 +145,16 @@ export const Planilla: React.FC<PlanillaProps> = ({
   }, [calificaciones]);
 
   // Índice O(1) para recuperaciones (Plan de Mejora / Habilitación) del target actual
-  const targetId = asignaturaId || curso.id;
+  const objetivoId = asignaturaId || curso.id;
   const recuperacionesMap = useMemo(() => {
     const map = new Map<string, RecuperacionAcademica>();
-    for (const r of DatabaseService.getRecuperaciones()) {
-      if (r.targetId === targetId) {
-        map.set(r.estudianteId, r);
+    for (const r of DatabaseService.obtenerRecuperaciones()) {
+      if (r.objetivoId === objetivoId) {
+        map.set(r.estudianteId || r.estudianteId, r);
       }
     }
     return map;
-  }, [targetId, refresh, refreshTrigger]);
+  }, [objetivoId, refresh, refreshTrigger]);
 
   const getNota = (estudianteId: string, actividadId: string): Calificacion | undefined =>
     calificacionesMap.get(`${estudianteId}_${actividadId}`);
@@ -173,7 +173,7 @@ export const Planilla: React.FC<PlanillaProps> = ({
     if (e.key === 'Enter' || e.key === 'Escape' || e.key === 'Tab') {
       const nota = parseFloat(celdaEditando.valorActual);
       if (!isNaN(nota)) {
-        DatabaseService.saveCalificacionesLote([{
+        DatabaseService.guardarLoteCalificaciones([{
           estudianteId: celdaEditando.estudianteId,
           actividadId: celdaEditando.actividadId,
           nota: Math.min(config.maxNota, Math.max(config.minNota, nota)),
@@ -190,7 +190,7 @@ export const Planilla: React.FC<PlanillaProps> = ({
     if (!celdaEditando) return;
     const nota = parseFloat(celdaEditando.valorActual);
     if (!isNaN(nota)) {
-      DatabaseService.saveCalificacionesLote([{
+      DatabaseService.guardarLoteCalificaciones([{
         estudianteId: celdaEditando.estudianteId,
         actividadId: celdaEditando.actividadId,
         nota: Math.min(config.maxNota, Math.max(config.minNota, nota)),
@@ -405,7 +405,7 @@ export const Planilla: React.FC<PlanillaProps> = ({
               <th className="border-b border-slate-700 px-3 py-1.5 text-center font-bold text-purple-300 bg-purple-500/20 min-w-[70px]">
                 FINAL
               </th>
-              {periodo >= config.periodosCount && (
+              {periodo >= config.cantidadPeriodos && (
                 <th
                   className="border-b border-slate-700 px-3 py-1.5 text-center font-bold text-sky-300 bg-sky-500/20 min-w-[92px]"
                   title="Nota definitiva requerida en el último periodo para alcanzar la nota aprobatoria anual"
@@ -447,7 +447,7 @@ export const Planilla: React.FC<PlanillaProps> = ({
                 );
               })}
               <th className="border-b border-slate-700 px-2 py-1 text-center font-bold text-purple-300 bg-purple-500/10">∑</th>
-              {periodo >= config.periodosCount && (
+              {periodo >= config.cantidadPeriodos && (
                 <th className="border-b border-slate-700 px-2 py-1 text-center font-bold text-sky-300 bg-sky-500/10 text-[10px]">
                   Para aprobar
                 </th>
@@ -495,7 +495,7 @@ export const Planilla: React.FC<PlanillaProps> = ({
                   return (finals.reduce((a, b) => a + b, 0) / finals.length).toFixed(2);
                 })()}
               </td>
-              {periodo >= config.periodosCount && (
+              {periodo >= config.cantidadPeriodos && (
                 <td className="px-2 py-1.5 text-center font-bold bg-sky-500/10 text-sky-300 text-[11px]">
                   Obj: {config.notaAprobatoria.toFixed(1)}
                 </td>
@@ -637,7 +637,7 @@ export const Planilla: React.FC<PlanillaProps> = ({
                   })()}
 
                   {/* Nota necesaria para aprobar el año (visible al llegar al último periodo académico) */}
-                  {periodo >= config.periodosCount && (() => {
+                  {periodo >= config.cantidadPeriodos && (() => {
                     const rec = recuperacionesMap.get(est.id);
                     const hab = rec?.habilitacion;
                     if (hab?.presenta && hab.aprobo && hab.nota !== undefined) {
@@ -667,7 +667,7 @@ export const Planilla: React.FC<PlanillaProps> = ({
                       );
                     }
 
-                    const meta = DatabaseService.calcularNotaNecesariaAnio(est.id, targetId, periodo);
+                    const meta = DatabaseService.calcularNotaNecesariaParaAnio(est.id, objetivoId, periodo);
                     if (!meta) {
                       return <td className="px-2 py-1.5 text-center text-slate-500 bg-sky-500/5">—</td>;
                     }

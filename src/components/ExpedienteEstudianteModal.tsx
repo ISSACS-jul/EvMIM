@@ -26,8 +26,8 @@ export const ExpedienteEstudianteModal: React.FC<ExpedienteEstudianteModalProps>
   estudianteId: initialEstudianteId,
   onClose,
 }) => {
-  const todosEstudiantes = DatabaseService.getEstudiantes();
-  const config = DatabaseService.getConfiguracion();
+  const todosEstudiantes = DatabaseService.obtenerEstudiantes();
+  const config = DatabaseService.obtenerConfiguracion();
 
   const [estudianteSeleccionadoId, setEstudianteSeleccionadoId] = useState<string>(
     initialEstudianteId || todosEstudiantes[0]?.id || ''
@@ -37,7 +37,7 @@ export const ExpedienteEstudianteModal: React.FC<ExpedienteEstudianteModalProps>
   if (!isOpen) return null;
 
   const expediente = estudianteSeleccionadoId
-    ? DatabaseService.getExpedienteEstudiante(estudianteSeleccionadoId)
+    ? DatabaseService.obtenerExpedienteEstudiante(estudianteSeleccionadoId)
     : null;
 
   const estudiantesFiltrados = todosEstudiantes.filter(e => {
@@ -121,7 +121,7 @@ export const ExpedienteEstudianteModal: React.FC<ExpedienteEstudianteModalProps>
     ],
   };
 
-  const handlePrint = () => {
+  const imprimirExpediente = () => {
     window.print();
   };
 
@@ -145,7 +145,7 @@ export const ExpedienteEstudianteModal: React.FC<ExpedienteEstudianteModalProps>
           </div>
           <div className="flex items-center gap-2">
             <button
-              onClick={handlePrint}
+              onClick={imprimirExpediente}
               className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 border border-slate-600 text-slate-300 hover:text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 transition"
               title="Imprimir expediente"
             >
@@ -349,7 +349,7 @@ export const ExpedienteEstudianteModal: React.FC<ExpedienteEstudianteModalProps>
                               <thead className="bg-slate-900/80 text-slate-400 uppercase font-bold text-[10px] tracking-wider border-b border-slate-700/60">
                                 <tr>
                                   <th className="py-2.5 px-4">Asignatura / Materia</th>
-                                  {Array.from({ length: config.periodosCount }, (_, i) => i + 1).map(p => (
+                                  {Array.from({ length: config.cantidadPeriodos }, (_, i) => i + 1).map(p => (
                                     <th key={p} className="py-2.5 px-2 text-center">
                                       P{p}
                                     </th>
@@ -369,8 +369,8 @@ export const ExpedienteEstudianteModal: React.FC<ExpedienteEstudianteModalProps>
                                           <span>{m.asignaturaNombre}</span>
                                         </div>
                                       </td>
-                                      {Array.from({ length: config.periodosCount }, (_, i) => i + 1).map(p => {
-                                        const notaP = m.promediosPeriodo[p] || 0;
+                                      {Array.from({ length: config.cantidadPeriodos }, (_, i) => i + 1).map(p => {
+                                        const notaP = m.promediosPorPeriodo[p] || 0;
                                         const pm = m.planesMejora?.[p];
                                         return (
                                           <td key={p} className="py-2.5 px-2 text-center font-mono">
@@ -430,7 +430,7 @@ export const ExpedienteEstudianteModal: React.FC<ExpedienteEstudianteModalProps>
                                         </div>
                                       </td>
                                       <td className="py-2.5 px-3 text-center text-slate-400 font-mono">
-                                        {m.calificacionesCount}
+                                        {m.cantidadCalificaciones}
                                       </td>
                                       <td className="py-2.5 px-3 text-center">
                                         <span

@@ -18,12 +18,12 @@ export const IngresarNotasModal: React.FC<IngresarNotasModalProps> = ({
   cursoId,
   asignaturaId,
 }) => {
-  const config = DatabaseService.getConfiguracion();
-  const categorias = DatabaseService.getCategorias();
+  const config = DatabaseService.obtenerConfiguracion();
+  const categorias = DatabaseService.obtenerCategorias();
   const categoria = categorias.find(c => c.id === actividad.categoriaId);
 
   // Resolver curso y asignatura correctos
-  const asignaturas = DatabaseService.getAsignaturas();
+  const asignaturas = DatabaseService.obtenerAsignaturas();
   const asig = asignaturas.find(
     a => a.id === (asignaturaId || actividad.asignaturaId || actividad.cursoId)
   );
@@ -31,7 +31,7 @@ export const IngresarNotasModal: React.FC<IngresarNotasModalProps> = ({
   const targetAsigId = asignaturaId || actividad.asignaturaId || (asig ? asig.id : undefined);
 
   // Obtener estudiantes del curso
-  const estudiantesDelCurso = DatabaseService.getEstudiantes(targetCursoId);
+  const estudiantesDelCurso = DatabaseService.obtenerEstudiantes(targetCursoId);
 
   // Filtrar estudiantes que cursan esta asignatura (o todos los del curso si no hay restricción)
   const estudiantes = targetAsigId
@@ -50,7 +50,7 @@ export const IngresarNotasModal: React.FC<IngresarNotasModalProps> = ({
 
   useEffect(() => {
     if (!isOpen) return;
-    const califs = DatabaseService.getCalificaciones(actividad.id);
+    const califs = DatabaseService.obtenerCalificaciones(actividad.id);
     const map: { [id: string]: { nota: string; obs: string } } = {};
     for (const e of estudiantes) {
       const cal = califs.find(c => c.estudianteId === e.id);
@@ -109,7 +109,7 @@ export const IngresarNotasModal: React.FC<IngresarNotasModalProps> = ({
         nota: parseFloat(notas[e.id]?.nota || '0'),
         observaciones: notas[e.id]?.obs || undefined,
       }));
-    DatabaseService.saveCalificacionesLote(lote);
+    DatabaseService.guardarLoteCalificaciones(lote);
     setGuardado(true);
     setTimeout(() => {
       setGuardado(false);
