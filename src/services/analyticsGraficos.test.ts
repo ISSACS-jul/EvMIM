@@ -6,6 +6,7 @@ import {
 import { Actividad, Calificacion, CategoriaEvaluacion, ConfiguracionSistema, Estudiante } from '../types';
 
 const config: ConfiguracionSistema = {
+  id: 1,
   minNota: 1.0,
   maxNota: 5.0,
   notaAprobatoria: 3.0,
@@ -28,8 +29,8 @@ const categorias: CategoriaEvaluacion[] = [
 ];
 
 const actividades: Actividad[] = [
-  { id: 'a1', cursoId: 'c1', categoriaId: 'cat1', titulo: 'Taller 1', periodo: 1, fechaActividad: '2026-02-10', fechaCalificacion: '2026-02-10' },
-  { id: 'a2', cursoId: 'c1', categoriaId: 'cat2', titulo: 'Parcial 1', periodo: 1, fechaActividad: '2026-02-20', fechaCalificacion: '2026-02-20' },
+  { id: 'a1', cursoId: 'c1', categoriaId: 'cat1', titulo: 'Taller 1', descripcion: '', periodo: 1, fechaActividad: '2026-02-10', fechaCalificacion: '2026-02-10' },
+  { id: 'a2', cursoId: 'c1', categoriaId: 'cat2', titulo: 'Parcial 1', descripcion: '', periodo: 1, fechaActividad: '2026-02-20', fechaCalificacion: '2026-02-20' },
 ];
 
 const calificaciones: Calificacion[] = [

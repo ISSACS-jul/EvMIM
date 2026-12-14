@@ -9,6 +9,7 @@ import {
 import { ConfiguracionSistema, Estudiante } from '../types';
 
 const configBase: ConfiguracionSistema = {
+  id: 1,
   minNota: 1.0,
   maxNota: 5.0,
   notaAprobatoria: 3.0,

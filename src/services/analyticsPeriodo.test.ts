@@ -27,6 +27,7 @@ vi.mock('./collections/recoveriesStore', () => ({
 }));
 
 const configMock = {
+  id: 1,
   minNota: 1.0,
   maxNota: 5.0,
   notaAprobatoria: 3.0,
@@ -40,10 +41,10 @@ const categoriasMock = [
 ];
 
 const actividadesMock = [
-  { id: 'a1', cursoId: 'asig1', categoriaId: 'cat1', titulo: 'T1', periodo: 1, fechaActividad: '2026-02-01', fechaCalificacion: '2026-02-01' },
-  { id: 'a2', cursoId: 'asig1', categoriaId: 'cat2', titulo: 'E1', periodo: 1, fechaActividad: '2026-02-10', fechaCalificacion: '2026-02-10' },
-  { id: 'a3', cursoId: 'asig1', categoriaId: 'cat1', titulo: 'T2', periodo: 2, fechaActividad: '2026-04-01', fechaCalificacion: '2026-04-01' },
-  { id: 'a4', cursoId: 'asig1', categoriaId: 'cat1', titulo: 'T3', periodo: 3, fechaActividad: '2026-07-01', fechaCalificacion: '2026-07-01' },
+  { id: 'a1', cursoId: 'asig1', categoriaId: 'cat1', titulo: 'T1', descripcion: '', periodo: 1, fechaActividad: '2026-02-01', fechaCalificacion: '2026-02-01' },
+  { id: 'a2', cursoId: 'asig1', categoriaId: 'cat2', titulo: 'E1', descripcion: '', periodo: 1, fechaActividad: '2026-02-10', fechaCalificacion: '2026-02-10' },
+  { id: 'a3', cursoId: 'asig1', categoriaId: 'cat1', titulo: 'T2', descripcion: '', periodo: 2, fechaActividad: '2026-04-01', fechaCalificacion: '2026-04-01' },
+  { id: 'a4', cursoId: 'asig1', categoriaId: 'cat1', titulo: 'T3', descripcion: '', periodo: 3, fechaActividad: '2026-07-01', fechaCalificacion: '2026-07-01' },
 ];
 
 describe('analyticsPeriodo', () => {
@@ -85,7 +86,7 @@ describe('analyticsPeriodo', () => {
     vi.mocked(recoveriesStore.obtenerRecuperacion).mockReturnValue({
       id: 'rec1',
       estudianteId: 'e1',
-      cursoId: 'asig1',
+      objetivoId: 'asig1',
       planesMejora: {
         1: { presenta: true, aprobo: true, nota: 3.0 },
       },
@@ -96,7 +97,7 @@ describe('analyticsPeriodo', () => {
     vi.mocked(recoveriesStore.obtenerRecuperacion).mockReturnValue({
       id: 'rec1',
       estudianteId: 'e1',
-      cursoId: 'asig1',
+      objetivoId: 'asig1',
       planesMejora: {
         1: { presenta: true, aprobo: false, nota: 3.0 },
       },
@@ -109,7 +110,8 @@ describe('analyticsPeriodo', () => {
     vi.mocked(recoveriesStore.obtenerRecuperacion).mockReturnValue({
       id: 'rec1',
       estudianteId: 'e1',
-      cursoId: 'asig1',
+      objetivoId: 'asig1',
+      planesMejora: {},
       habilitacion: { presenta: true, aprobo: true, nota: 3.0 },
     });
 
