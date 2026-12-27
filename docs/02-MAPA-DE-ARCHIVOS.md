@@ -75,4 +75,4 @@ Si necesitas pedir un cambio o entender qué pieza controla cada pantalla, usa e
 * `analyticsGraficos.ts`: Prepara los datos y rangos de desempeño para las gráficas grupales.
 * `evaluadorProfundoCalculo.ts`: Fórmulas lineales por aciertos, curva por estudiante de referencia, anulación de preguntas y promedio ponderado de rúbricas.
 * `excelExport.ts`, `estilosExcel.ts`, `filasPlanilla.ts`, `cuadrosPlanilla.ts`, `anchosPlanilla.ts`: Genera archivos `.xlsx` con formato, colores y fórmulas.
-* `src/utils/gradeColor.ts`, `src/utils/errores.ts`: Colores según nota y formateo legible de mensajes de error.
+* `src/utils/gradeColor.ts`, `src/utils/errores.ts`, `src/utils/mantenerParaEliminar.ts`: Colores según nota, formateo legible de mensajes de error y confirmación por pulsación sostenida (900 ms) para botones de eliminar.

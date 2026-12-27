@@ -60,3 +60,10 @@
 - Tarea: Subcomponentes SettingsModal.tsx reingresados según PLAN §501-505
 - Cambios: Creado 6 subcomponentes en src/components/ajustes/ (AjustesGenerales, AjustesPeriodos, AjustesCategorias, PanelExportacion, AjustesServidorWeb, AjustesActualizaciones); SettingsModal.tsx usa subcomponentes; TypeScript 3 errores preexistentes (namespacing DatabaseService, no causados por esta cambio); Tests 26/26 passing; Lint: 281 problems (274 errors + 7 warnings, mejora de 320 iniciales); Rust nombres canónicos §8.1 aplicados
 - Verificación: npm test: 26 passed; npx tsc --noEmit (3 errores preexistentes en SettingsModal.tsx, no relacionados con subcomponentes); npm run lint: 281 problems
+
+### 2026-12-27 14:23
+- Modelo: Gemini Helium (Medium)
+- Tarea: Aplicar la estética y ajustes de interacción de `Plantilla.html` (colores planos, tipografía, cabecera `mim-barra`, cajón de ajustes `mim-cajon` y pulsación sostenida para eliminar).
+- Cambios: `src/index.css`, `src/App.tsx`, `src/components/SettingsModal.tsx`, `src/utils/mantenerParaEliminar.ts`, `src/utils/mantenerParaEliminar.test.ts`, `src/main.tsx`, `docs/02-MAPA-DE-ARCHIVOS.md`.
+- Verificación: `npx tsc --noEmit` OK (0 errores); `npm test` OK (41/41 tests en 9 archivos); `npm run lint` reporta 167 problemas preexistentes en el repo (0 errores en los archivos nuevos).
+- Pendiente: Resolver problemas de lint preexistentes en archivos grandes (`App.tsx`, `SettingsModal.tsx`, etc.) si se decide abordar en una tarea separada.

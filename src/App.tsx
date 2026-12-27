@@ -11,7 +11,6 @@ import { GlobalConfirmDialog, confirmarAccion } from './components/ConfirmModal'
 import { UpdateBanner } from './components/UpdateBanner';
 import type { UpdateInfo } from './components/UpdateBanner';
 import {
-  GraduationCap,
   Settings,
   Plus,
   Search,
@@ -129,7 +128,7 @@ function App() {
   if (cursoSeleccionado) {
     return (
       <div className="h-screen flex flex-col bg-slate-900">
-        <header className="bg-slate-800 border-b border-slate-700 px-5 py-3 flex items-center justify-between flex-shrink-0">
+        <header className="mim-barra bg-slate-800 border-b border-slate-700 px-5 py-3 flex items-center justify-between flex-shrink-0">
           <div className="flex items-center gap-2 text-sm">
             <button
               onClick={() => {
@@ -138,8 +137,8 @@ function App() {
               }}
               className="flex items-center gap-1.5 text-sky-400 hover:text-sky-300 font-medium transition"
             >
-              <GraduationCap className="w-5 h-5" />
-              Mis Cursos
+              <img src="/logo.png" alt="" className="mim-logo" />
+              <strong className="text-slate-100">EvMIM</strong> / Mis cursos
             </button>
             <ChevronRight className="w-4 h-4 text-slate-600" />
             <span className="text-slate-400 text-xs">Año {anioActualObj?.nombre || cursoSeleccionado.anioId}</span>
@@ -198,15 +197,11 @@ function App() {
   return (
     <div className="min-h-screen bg-slate-900">
       {/* Topbar */}
-      <header className="bg-slate-800 border-b border-slate-700 px-6 py-3.5 flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="bg-sky-600 text-white w-9 h-9 rounded-xl flex items-center justify-center shadow">
-            <GraduationCap className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="font-bold text-slate-100 text-base leading-none">Evaluador</h1>
-            <p className="text-xs text-slate-500 leading-none mt-0.5">Gestión Académica de Cursos y Notas</p>
-          </div>
+      <header className="mim-barra bg-slate-800 border-b border-slate-700 px-6 py-3.5 flex items-center justify-between">
+        <div className="mim-id">
+          <img src="/logo.png" alt="" className="mim-logo" />
+          <strong>EvMIM</strong>
+          <span>/ Mis cursos</span>
         </div>
         <div className="flex items-center gap-2">
           <button

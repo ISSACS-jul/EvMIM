@@ -100,8 +100,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, o
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 overflow-y-auto">
-      <div className="bg-slate-800 border border-slate-700 rounded-2xl shadow-2xl max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/60">
+      <div className="bg-slate-800 border border-slate-700 mim-cajon max-w-2xl w-full h-full p-6 overflow-y-auto">
         <div className="flex justify-between items-center mb-6 border-b border-slate-700 pb-3">
           <div>
             <h2 className="text-xl font-bold text-slate-100">Parámetros del Sistema</h2>

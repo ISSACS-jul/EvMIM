@@ -1,3 +1,5 @@
+@import url("https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap");
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -380,3 +382,318 @@ select option {
 .sticky-col { position: sticky; left: 0; z-index: 10; }
 .sticky-col-2 { position: sticky; left: 32px; z-index: 10; }
 .sticky-col-3 { position: sticky; left: 160px; z-index: 10; }
+
+/* ══════════════════════════════════════════════════════════════════════
+   ESTÉTICA PLANTILLA.HTML (Grafito Plano & Lila #b482e6)
+   ══════════════════════════════════════════════════════════════════════ */
+
+:root:root,
+:root:root[data-theme],
+[data-theme][data-theme] {
+  --color-slate-50: 247 247 245;
+  --color-slate-100: 236 236 234;
+  --color-slate-200: 222 223 221;
+  --color-slate-300: 196 198 201;
+  --color-slate-400: 166 169 173;
+  --color-slate-500: 128 132 138;
+  --color-slate-600: 82 86 92;
+  --color-slate-700: 56 59 64;
+  --color-slate-750: 48 51 55;
+  --color-slate-800: 39 41 45;
+  --color-slate-850: 33 35 38;
+  --color-slate-900: 28 30 32;
+  --color-slate-950: 21 22 24;
+
+  --color-sky-50: 248 242 252;
+  --color-sky-100: 238 228 250;
+  --color-sky-200: 225 205 245;
+  --color-sky-300: 202 168 238;
+  --color-sky-400: 188 142 232;
+  --color-sky-500: 180 130 230;
+  --color-sky-600: 151 110 193;
+  --color-sky-700: 122 91 155;
+  --color-sky-800: 97 73 122;
+  --color-sky-900: 74 58 93;
+  --color-sky-950: 52 43 64;
+
+  --color-brand-50: 248 242 252;
+  --color-brand-100: 238 228 250;
+  --color-brand-200: 225 205 245;
+  --color-brand-300: 202 168 238;
+  --color-brand-400: 188 142 232;
+  --color-brand-500: 180 130 230;
+  --color-brand-600: 151 110 193;
+  --color-brand-700: 122 91 155;
+  --color-brand-800: 97 73 122;
+  --color-brand-900: 74 58 93;
+  --color-brand-950: 52 43 64;
+
+  --theme-bg: #151618;
+  --theme-text: #ececea;
+  --theme-input-bg: #1c1e20;
+  --theme-input-border: #383b40;
+  --theme-scheme: dark;
+
+  --clmim-bg: #151618;
+  --clmim-surface: #1c1e20;
+  --clmim-surface-2: #27292d;
+  --clmim-border: #34373b;
+  --clmim-text: #ececea;
+  --clmim-muted: #a6a9ad;
+  --clmim-accent: #b482e6;
+  --clmim-accent-text: #141516;
+
+  color-scheme: dark;
+}
+
+body,
+button,
+input,
+select,
+textarea {
+  font-family: "Atkinson Hyperlegible", system-ui, sans-serif !important;
+}
+
+html,
+body,
+#root {
+  background: #151618 !important;
+}
+
+.uppercase {
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+}
+
+[class*="bg-gradient"] {
+  background-color: #1c1e20 !important;
+  background-image: none !important;
+}
+
+[class*="shadow"] {
+  box-shadow: none !important;
+}
+
+.rounded-xl,
+.rounded-2xl,
+.rounded-3xl {
+  border-radius: 8px !important;
+}
+
+button,
+input,
+select,
+textarea,
+button.rounded-full {
+  border-radius: 6px !important;
+}
+
+div.rounded-xl.border,
+div.rounded-2xl.border,
+div.rounded-3xl.border,
+span.border {
+  border-color: transparent !important;
+}
+
+.superficie-cristal {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background: #1c1e20 !important;
+}
+
+/* Barra superior plana */
+.mim-barra.mim-barra {
+  flex-wrap: nowrap;
+  height: 56px;
+  min-height: 56px;
+  margin: 0;
+  background: #1c1e20 !important;
+  border: 0 !important;
+  border-bottom: 3px solid #b482e6 !important;
+  border-radius: 0 !important;
+  padding: 0 16px !important;
+}
+
+.mim-barra > div {
+  max-width: none !important;
+}
+
+.mim-id {
+  white-space: nowrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  display: flex;
+}
+
+.mim-id strong {
+  font-size: 15px;
+}
+
+.mim-id span {
+  color: #a6a9ad;
+}
+
+.mim-logo.mim-logo {
+  border-radius: 6px;
+  width: 32px;
+  height: 32px;
+}
+
+.mim-barra button {
+  height: 34px;
+  border-radius: 6px !important;
+  font-size: 13px !important;
+}
+
+/* Tarjetas en lista y hover de tablas */
+.grid:has(> article) {
+  grid-template-columns: 1fr !important;
+  gap: 0 !important;
+}
+
+.grid > article.border,
+.grid > article {
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  min-height: 0;
+  background: transparent !important;
+  border-width: 0 0 1px !important;
+  border-color: #34373b !important;
+  border-radius: 0 !important;
+  flex-direction: row !important;
+  padding: 16px 8px !important;
+}
+
+.grid > article > div {
+  border: 0 !important;
+  margin: 0 !important;
+  padding-top: 0 !important;
+}
+
+.grid > article > div:first-child {
+  flex: 1;
+}
+
+.grid > article:hover {
+  background: #1c1e20 !important;
+  transform: none !important;
+}
+
+.grid > article,
+li,
+tbody tr {
+  transition: background-color 0.15s;
+}
+
+tbody tr:hover {
+  background: #27292d;
+}
+
+/* Interacciones de botones */
+button {
+  transition: transform 0.12s, filter 0.15s, background-color 0.15s, color 0.15s !important;
+}
+
+button:not(:disabled):hover {
+  filter: brightness(1.15);
+}
+
+button:not(:disabled):active {
+  transform: scale(0.96);
+}
+
+/* Cajón lateral derecho de ajustes */
+.mim-cajon {
+  animation: 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) mim-entra;
+  border-width: 0 0 0 1px !important;
+  border-color: #34373b !important;
+  border-radius: 0 !important;
+  background: #1c1e20 !important;
+}
+
+@keyframes mim-entra {
+  0% {
+    transform: translateX(100%);
+  }
+}
+
+.mim-ajustes {
+  background: #1c1e20 !important;
+}
+
+.mim-ajustes .mim-seccion,
+.mim-cajon section {
+  background: #212326 !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  padding: 16px !important;
+}
+
+.mim-ajustes h2,
+.mim-cajon h2 {
+  font-size: 20px !important;
+}
+
+/* Confirmación de borrado por pulsación sostenida (900ms) */
+.mim-manteniendo {
+  color: #fff !important;
+  background: linear-gradient(#e0605a, #e0605a) 0 / 0 100% no-repeat !important;
+  animation: 0.9s linear forwards mim-llenar !important;
+}
+
+@keyframes mim-llenar {
+  to {
+    background-size: 100% 100%;
+  }
+}
+
+/* Checkboxes estilo interruptor */
+input[type="checkbox"] {
+  appearance: none;
+  cursor: pointer;
+  background: radial-gradient(circle, #fff 62%, transparent 66%) 2px / 16px 16px no-repeat, #4a4e54;
+  flex: none;
+  transition: background-position 0.35s cubic-bezier(0.3, 1.8, 0.5, 1), background-color 0.2s;
+  border-radius: 99px !important;
+  width: 34px !important;
+  height: 20px !important;
+}
+
+input[type="checkbox"]:checked {
+  background-color: #b482e6;
+  background-position: 16px;
+}
+
+/* Foco en buscadores */
+input[type="search"],
+input[placeholder^="Buscar"] {
+  transition: box-shadow 0.2s, transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+input[placeholder^="Buscar"]:focus {
+  transform: scaleX(1.02);
+  box-shadow: 0 0 0 2px #b482e6;
+}
+
+/* Animación de entrada para popovers */
+div.absolute[class*="bottom-full"],
+div.absolute[class*="top-full"] {
+  transform-origin: 100% 100%;
+  animation: 0.18s cubic-bezier(0.3, 1.5, 0.5, 1) mim-nace;
+}
+
+@keyframes mim-nace {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
